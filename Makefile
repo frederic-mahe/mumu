@@ -166,10 +166,10 @@ uninstall:
 	$(RM) $(DESTDIR)$(man1dir)/$(PROG).1
 	$(RM) $(DESTDIR)$(bashcompdir)/$(PROG)
 	$(RM) $(DESTDIR)$(zshcompdir)/_$(PROG)
-	$(RMDIR) $(DESTDIR)$(zshcompdir)/
-	$(RMDIR) $(DESTDIR)$(bashcompdir)/
-	$(RMDIR) $(DESTDIR)$(man1dir)/
-	$(RMDIR) $(DESTDIR)$(bindir)/
+	-$(RMDIR) $(DESTDIR)$(zshcompdir)/
+	-$(RMDIR) $(DESTDIR)$(bashcompdir)/
+	-$(RMDIR) $(DESTDIR)$(man1dir)/
+	-$(RMDIR) $(DESTDIR)$(bindir)/
 
 
 check: $(PROG)
