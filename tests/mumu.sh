@@ -168,6 +168,8 @@ LOG="-mylog.log"
     failure "${DESCRIPTION}" || \
         success "${DESCRIPTION}"
 rm -f "${OTU_TABLE}" "${MATCH_LIST}" "${NEW_OTU_TABLE}" -- "${LOG}"
+# mumu takes '--' as the log filename, and creates a file named '--'
+rm -f ./--
 
 ## mumu accepts empty input files (no error)
 DESCRIPTION="mumu accepts empty input files (no error)"
