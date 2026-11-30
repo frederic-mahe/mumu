@@ -393,8 +393,14 @@ cell. Integer abundance values written in scientific notation (1e+05)
 are accepted. Empty cells and NA values are read as zero, with a
 single warning. Warn when no match can be used (for example, when
 similarities are encoded as fractions). Report matches with unknown
-OTUs with a single warning. Faster parsing of OTU tables. Thanks to
-Olly Berry for reporting these issues. Add 45 new automatic
+OTUs with a single warning. Thanks to Olly Berry for reporting these
+issues. Faster parsing of OTU tables. Input files are opened only
+once, so reading from named pipes and process substitutions is
+reliable (including on macOS). Reject non-finite values (nan, inf) for
+floating-point options, and accept \-\-legacy with \-\-minimum_match
+100. Add bash and zsh completion scripts. Makefile: honor CXX from the
+environment, install the man page with mode 644, do not abort
+uninstall when shared directories are not empty. Add 51 new automatic
 tests. Update documentation.
 .TP
 .BR v1.1.4\~ "released May 22th, 2026"
