@@ -115,6 +115,12 @@ namespace {
     if (error != std::errc{} or stop_char != last_char or not std::isfinite(result)) {
       fatal("illegal similarity value in line: " + line);
     }
+    // similarities are percentages of identity
+    static constexpr auto lowest_similarity {0.0};
+    static constexpr auto highest_similarity {100.0};
+    if (result < lowest_similarity or result > highest_similarity) {
+      fatal("similarity value outside the 0-100 range in line: " + line);
+    }
     return result;
   }
 

@@ -1396,6 +1396,46 @@ DESCRIPTION="mumu accepts a match list similarity in scientific notation (9.7e1)
     failure "${DESCRIPTION}" || \
         success "${DESCRIPTION}"
 
+DESCRIPTION="mumu stops with an error if a match list similarity is greater than 100"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t100.1\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: similarity value outside the 0-100 range" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if a match list similarity is negative"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t-5\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: similarity value outside the 0-100 range" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu accepts a match list similarity of 100"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t100\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: similarity value outside the 0-100 range" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu accepts a match list similarity of 0"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t0\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: similarity value outside the 0-100 range" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
 DESCRIPTION="mumu warns if no match list entry can be used (similarities encoded as fractions)"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
