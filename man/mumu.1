@@ -82,9 +82,11 @@ name of query OTU.
 name of hit OTU.
 .IP \n+[step].
 percentage of similarity (\fIinteger\fR or \fIfloating point\fR value,
-ranging from 0.0 to 100.0 included). Similarity values are
-percentages, not fractions (97.0, not 0.97). A value that is not a
-number, or that is outside the 0-100 range, is an error.
+ranging from 0.0 to 100.0 included). Values smaller than the
+\-\-minimum_match threshold (50.0 at least, 84.0 by default) are
+ignored. Similarity values are percentages, not fractions (97.0, not
+0.97). A value that is not a number, or that is outside the 0-100
+range, is an error.
 .RE
 .PP
 OTU names in the match list should correspond to OTU names in the OTU
