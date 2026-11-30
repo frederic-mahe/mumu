@@ -1284,7 +1284,7 @@ DESCRIPTION="mumu warns if no match list entry can be used (similarities encoded
     --match_list <(printf "B\tA\t0.97\n") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: no usable entry in the match list" && \
+    grep -q "^Warning: match list: no usable entry" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -1294,7 +1294,7 @@ DESCRIPTION="mumu warns if no match list entry can be used (similarities below t
     --match_list <(printf "B\tA\t80.0\n") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: no usable entry in the match list" && \
+    grep -q "^Warning: match list: no usable entry" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -1304,7 +1304,7 @@ DESCRIPTION="mumu warns if no match list entry can be used (OTU names absent fro
     --match_list <(printf "B\tC\t97.0\n") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: no usable entry in the match list" && \
+    grep -q "^Warning: match list: no usable entry" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -1314,7 +1314,7 @@ DESCRIPTION="mumu does not warn if match list entries are only rejected because 
     --match_list <(printf "A\tB\t97.0\n") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: no usable entry in the match list" && \
+    grep -q "^Warning: match list: no usable entry" && \
     failure "${DESCRIPTION}" || \
         success "${DESCRIPTION}"
 
@@ -1324,7 +1324,7 @@ DESCRIPTION="mumu does not warn if at least one match list entry can be used"
     --match_list <(printf "B\tA\t0.97\nB\tA\t97.0\n") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: no usable entry in the match list" && \
+    grep -q "^Warning: match list: no usable entry" && \
     failure "${DESCRIPTION}" || \
         success "${DESCRIPTION}"
 
@@ -1334,7 +1334,7 @@ DESCRIPTION="mumu does not warn about unusable entries if the match list is empt
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: no usable entry in the match list" && \
+    grep -q "^Warning: match list: no usable entry" && \
     failure "${DESCRIPTION}" || \
         success "${DESCRIPTION}"
 
@@ -1457,7 +1457,7 @@ DESCRIPTION="mumu counts match entries that are not in the OTU table, and shows 
     --match_list <(printf "B\tA\t96.5\nA\tC\t96.5\nC\tA\t96.5\n") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: match list entries with OTUs absent from the OTU table: 2 (first one: A.C.96.5)" && \
+    grep -q "^Warning: match list: 2 entries with OTUs absent from the OTU table (first one: A.C.96.5)" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 

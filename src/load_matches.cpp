@@ -56,8 +56,9 @@ namespace {
   // than once per entry
   auto check_unknown_OTUs(Match_list_counts const &counts) -> void {
     if (counts.n_unknown == 0) { return; }
-    warn("match list entries with OTUs absent from the OTU table: ",
-         std::to_string(counts.n_unknown) + " (first one: " +
+    warn("match list: ",
+         std::to_string(counts.n_unknown) +
+         " entries with OTUs absent from the OTU table (first one: " +
          counts.first_unknown + ")");
   }
 
@@ -80,7 +81,7 @@ namespace {
   auto check_match_list_usage(Match_list_counts const &counts,
                               Parameters const &parameters) -> void {
     if (counts.n_entries == 0 or counts.n_valid != 0) { return; }
-    warn("no usable entry in the match list (entries read: ",
+    warn("match list: no usable entry (entries read: ",
          std::to_string(counts.n_entries) + "). Possible causes:\n"
          "\t- OTU names absent from the OTU table,\n"
          "\t- similarities below the --minimum_match threshold (" +
