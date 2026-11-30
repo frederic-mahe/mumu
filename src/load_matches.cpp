@@ -22,8 +22,8 @@
 // France
 
 #include <algorithm>
+#include <array>
 #include <charconv>  // std::from_chars
-#include <format>
 #include <cstddef>  // std::ptrdiff_t
 #include <fstream>
 #include <iostream>
@@ -62,18 +62,30 @@ namespace {
   }
 
 
+  // %g-like formatting (6 significant digits): 84, 96.55
+  [[nodiscard]]
+  auto format_similarity(double const similarity) -> std::string {
+    static constexpr auto buffer_size = std::size_t{32};
+    static constexpr auto significant_digits = 6;
+    std::array<char, buffer_size> buffer {};
+    auto * const last_char = std::next(buffer.data(), static_cast<std::ptrdiff_t>(buffer.size()));
+    auto const result = std::to_chars(buffer.data(), last_char, similarity,
+                                      std::chars_format::general, significant_digits);
+    return std::string{buffer.data(), result.ptr};
+  }
+
+
   // warn when a non-empty match list contains no usable entry: the
   // run finishes normally, but no OTU can be merged
   auto check_match_list_usage(Match_list_counts const &counts,
                               Parameters const &parameters) -> void {
     if (counts.n_entries == 0 or counts.n_valid != 0) { return; }
     warn("no usable entry in the match list (entries read: ",
-         std::to_string(counts.n_entries) + "). Possible causes: "
-         "OTU names absent from the OTU table, similarities below the "
-         "--minimum_match threshold (" +
-         std::format("{:g}", parameters.minimum_match) + "), or "
-         "similarities encoded as fractions (0-1.0) instead of "
-         "percentages (0-100).");
+         std::to_string(counts.n_entries) + "). Possible causes:\n"
+         "\t- OTU names absent from the OTU table,\n"
+         "\t- similarities below the --minimum_match threshold (" +
+         format_similarity(parameters.minimum_match) + "),\n"
+         "\t- similarities encoded as fractions (0-1.0) instead of percentages (0-100).");
   }
 
 
