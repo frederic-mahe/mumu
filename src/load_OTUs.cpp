@@ -27,11 +27,12 @@
 #include <cstdio>  // std::size_t
 #include <fstream>
 #include <iostream>
-#include <iterator>  // std::next
+#include <iterator>  // std::next, std::distance
 #include <numeric>
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <system_error>  // std::errc
 #include <utility>  // std::move
 #include "mumu.hpp"
 #include "utils.hpp"
@@ -125,8 +126,16 @@ namespace {
     while (not remaining.empty()) {
       unsigned long int value {};
       auto const * last_char = std::next(remaining.data(), static_cast<std::ptrdiff_t>(remaining.size()));
-      std::from_chars(remaining.data(), last_char, value);
+      auto const [stop_char, error] = std::from_chars(remaining.data(), last_char, value);
       otu.samples.push_back(value);
+      auto const n_parsed = static_cast<std::size_t>(std::distance(remaining.data(), stop_char));
+      if (error == std::errc{} and stop_char != last_char and *stop_char == sepchar) {
+        // fast path: from_chars stopped on the separator, no need to
+        // search for it
+        remaining.remove_prefix(n_parsed + 1);
+        continue;
+      }
+      // slow path: last value of the line, or unusual value
       auto const next_sep = remaining.find(sepchar);
       if (next_sep == std::string_view::npos) { break; }
       remaining.remove_prefix(next_sep + 1);
