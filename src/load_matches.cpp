@@ -47,7 +47,19 @@ namespace {
   struct Match_list_counts {
     unsigned long int n_entries {0};
     unsigned long int n_valid {0};
+    unsigned long int n_unknown {0};  // entries with OTUs absent from the OTU table
+    std::string first_unknown;  // first of these entries, verbatim
   };
+
+
+  // report entries with OTUs absent from the OTU table once, rather
+  // than once per entry
+  auto check_unknown_OTUs(Match_list_counts const &counts) -> void {
+    if (counts.n_unknown == 0) { return; }
+    warn("match list entries with OTUs absent from the OTU table: ",
+         std::to_string(counts.n_unknown) + " (first one: " +
+         counts.first_unknown + ")");
+  }
 
 
   // warn when a non-empty match list contains no usable entry: the
@@ -143,7 +155,8 @@ auto read_match_list(OTU_map &OTUs,
       auto const hit_entry = OTUs.find(hit);
       auto const query_entry = OTUs.find(query);
       if (hit_entry == OTUs.end() or query_entry == OTUs.end()) {
-        warn("one of these is not in the OTU table: ", line);
+        if (counts.n_unknown == 0) { counts.first_unknown = line; }
+        ++counts.n_unknown;
         continue;
       }
       ++counts.n_valid;
@@ -175,5 +188,6 @@ auto read_match_list(OTU_map &OTUs,
         );  // no need to reserve(10)?
     }
   std::cout << "done\n";
+  check_unknown_OTUs(counts);
   check_match_list_usage(counts, parameters);
 }

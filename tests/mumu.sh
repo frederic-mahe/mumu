@@ -1440,6 +1440,27 @@ printf "A\tC\t96.5\nC\tA\t96.5\n" > "${MATCH_LIST}"
         failure "${DESCRIPTION}"
 rm -f "${OTU_TABLE}" "${MATCH_LIST}" "${NEW_OTU_TABLE}" "${LOG}"
 
+DESCRIPTION="mumu warns only once about match entries that are not in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t2\nB\t1\n") \
+    --match_list <(printf "A\tC\t96.5\nC\tA\t96.5\nB\tA\t96.5\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -c "absent from the OTU table" | \
+    grep -qx "1" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu counts match entries that are not in the OTU table, and shows the first one"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t2\nB\t1\n") \
+    --match_list <(printf "B\tA\t96.5\nA\tC\t96.5\nC\tA\t96.5\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: match list entries with OTUs absent from the OTU table: 2 (first one: A.C.96.5)" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
 DESCRIPTION="mumu accepts more than 10 match entries per parent"
 OTU_TABLE=$(mktemp)
 MATCH_LIST=$(mktemp)
