@@ -1,5 +1,5 @@
 .\" ============================================================================
-.TH mumu 1 "May 22th, 2026" "version 1.1.4" "USER COMMANDS"
+.TH mumu 1 "November 30th, 2026" "version 1.2.0" "USER COMMANDS"
 .\" ============================================================================
 .SH NAME
 mumu \(em post-clustering curation of metabarcoding data
@@ -51,8 +51,15 @@ line contains sample names (their values are not interpreted by mumu),
 and the first column contains OTU names. Each OTU name must be
 unique. If present, leading and trailing double quotes are silently
 removed from OTU names. Abundance values are positive integers ranging
-from zero to 2^64 - 1. Decimal values are floored (0.9 becomes
-0). Here is a simple example with three samples and two OTUs:
+from zero to 2^64 - 1. Integer values written as decimal numbers or in
+scientific notation (for example 5.0 or 1e+05, as written by R) are
+accepted. Empty cells and missing values (NA or "NA") are read as
+zero, and reported with a single warning. Any other value (negative
+value, decimal value such as 0.9, text, etc.) is an error: mumu stops
+and reports the line and the column of the offending cell. All lines
+must have as many cells as the first line. Each tabulation starts a
+new cell, so a line ending with a tabulation has an empty last
+cell. Here is a simple example with three samples and two OTUs:
 .sp 1
 .TS H
 center, tab (@);
@@ -75,16 +82,20 @@ name of query OTU.
 name of hit OTU.
 .IP \n+[step].
 percentage of similarity (\fIinteger\fR or \fIfloating point\fR value,
-ranging from 50.0 to 100.0 included).
+ranging from 0.0 to 100.0 included). Similarity values are
+percentages, not fractions (97.0, not 0.97). A value that is not a
+number, or that is outside the 0-100 range, is an error.
 .RE
 .PP
 OTU names in the match list should correspond to OTU names in the OTU
-table. Matches with OTU names not present in the OTU table are
-ignored. Matches with a similarity value strictly smaller than the
+table. Matches with OTU names not present in the OTU table are ignored
+(and reported with a single warning). Matches with a similarity value strictly smaller than the
 value set with \-\-minimum_match are ignored. Matches between OTUs
 with the same abundance value are ignored. Finally, match orientation
-matters: matches with queries more abundant than hits are ignored. So,
-for the OTU table above, a correct match list could be:
+matters: matches with queries more abundant than hits are ignored. If
+none of the matches can be used, mumu emits a warning listing the
+possible causes. So, for the OTU table above, a correct match list
+could be:
 .TS H
 center, tab (@);
 cb cb cb.
@@ -370,6 +381,19 @@ at
 New features and important modifications of \fBmumu\fR (short lived
 or minor bug releases may not be mentioned):
 .RS
+.TP
+.BR v1.2.0\~ "released November 30th, 2026"
+stricter parsing of input files: invalid abundance values (negative
+values, decimal values, text) and invalid similarity values (text,
+trailing characters, values outside the 0-100 range) are now errors,
+and error messages report the line and the column of the offending
+cell. Integer abundance values written in scientific notation (1e+05)
+are accepted. Empty cells and NA values are read as zero, with a
+single warning. Warn when no match can be used (for example, when
+similarities are encoded as fractions). Report matches with unknown
+OTUs with a single warning. Faster parsing of OTU tables. Thanks to
+@ollybolly for reporting these issues. Add 43 new automatic
+tests. Update documentation.
 .TP
 .BR v1.1.4\~ "released May 22th, 2026"
 maintenance release, with a big performance boost. Rename the 10th
