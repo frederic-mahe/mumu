@@ -943,6 +943,26 @@ DESCRIPTION="mumu warns about an empty last cell (line ending with a tab)"
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
+DESCRIPTION="mumu reads an empty last cell as 0 (line ending with a tab and a carriage return)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\nA\t5\t\r\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/stdout \
+    --log /dev/null 2> /dev/null | \
+    grep -qx "A.5.0" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu accepts a header and lines ending with a tab (empty last sample name and cells)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\t\nA\t5\t\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/stdout \
+    --log /dev/null 2> /dev/null | \
+    grep -qx "A.5.0" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
 
 if which unix2dos > /dev/null ; then
     DESCRIPTION="mumu accepts OTU table in DOS format"
