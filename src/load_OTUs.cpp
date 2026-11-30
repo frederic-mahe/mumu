@@ -186,17 +186,18 @@ namespace {
 
   auto report_missing_values(Missing_values const &missing) -> void {
     auto const describe = [](unsigned long int const count,
+                             std::string const &kind,
                              Position const &first) -> std::string {
-      return std::to_string(count) + " cell(s), first at line " +
+      return std::to_string(count) + " " + kind + " read as 0, first at line " +
         std::to_string(first.line) + ", column " + std::to_string(first.column);
     };
     if (missing.n_empty != 0) {
-      warn("empty cells in the OTU table are read as 0: ",
-           describe(missing.n_empty, missing.first_empty));
+      warn("OTU table: ",
+           describe(missing.n_empty, "empty cell(s)", missing.first_empty));
     }
     if (missing.n_not_available != 0) {
-      warn("NA values in the OTU table are read as 0: ",
-           describe(missing.n_not_available, missing.first_not_available));
+      warn("OTU table: ",
+           describe(missing.n_not_available, "NA value(s)", missing.first_not_available));
     }
   }
 

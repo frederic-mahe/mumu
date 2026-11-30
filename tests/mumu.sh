@@ -1143,7 +1143,7 @@ DESCRIPTION="mumu warns when NA abundance values are converted to 0 in the OTU t
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: NA values in the OTU table are read as 0: 1 cell(s), first at line 2, column 2" && \
+    grep -q "^Warning: OTU table: 1 NA value(s) read as 0, first at line 2, column 2" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -1153,7 +1153,7 @@ DESCRIPTION="mumu warns only once when NA abundance values are converted to 0 in
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -c "^Warning: NA values" | \
+    grep -c "^Warning: OTU table: .* NA value(s)" | \
     grep -qx "1" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
@@ -1183,7 +1183,7 @@ DESCRIPTION="mumu warns when empty abundance values are converted to 0 in the OT
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: empty cells in the OTU table are read as 0: 1 cell(s), first at line 2, column 2" && \
+    grep -q "^Warning: OTU table: 1 empty cell(s) read as 0, first at line 2, column 2" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -1193,7 +1193,7 @@ DESCRIPTION="mumu warns only once when empty abundance values are converted to 0
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -c "^Warning: empty cells" | \
+    grep -c "^Warning: OTU table: .* empty cell(s)" | \
     grep -qx "1" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
@@ -1204,7 +1204,7 @@ DESCRIPTION="mumu does not warn about empty cells when there are none in the OTU
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null 2>&1 > /dev/null | \
-    grep -q "^Warning: empty cells" && \
+    grep -q "^Warning: OTU table: .* empty cell(s)" && \
     failure "${DESCRIPTION}" || \
         success "${DESCRIPTION}"
 
