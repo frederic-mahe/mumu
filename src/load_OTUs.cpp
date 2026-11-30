@@ -227,8 +227,11 @@ namespace {
     // are fatal above), so the running entry count is this OTU's input order
     otu.input_order = OTUs.size();
     otu.samples.reserve(n_samples);
-    auto remaining = std::string_view{line}.substr(first_sep + 1);
-    while (not remaining.empty()) {
+    // each separator starts a new cell, possibly empty (even at the end
+    // of the line); a line without separator has no cell
+    auto const has_cells = (first_sep != std::string::npos);
+    auto remaining = has_cells ? std::string_view{line}.substr(first_sep + 1) : std::string_view{};
+    while (has_cells) {
       unsigned long int value {};
       auto const * last_char = std::next(remaining.data(), static_cast<std::ptrdiff_t>(remaining.size()));
       auto const [stop_char, error] = std::from_chars(remaining.data(), last_char, value);

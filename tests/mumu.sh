@@ -863,7 +863,7 @@ rm -f "${OTU_TABLE}" "${MATCH_LIST}"
 DESCRIPTION="mumu stops with an error if the OTU table has a variable number of columns"
 OTU_TABLE=$(mktemp)
 MATCH_LIST=$(mktemp)
-printf "OTUs\ts1\nA\t5\nB\t\n" > "${OTU_TABLE}"
+printf "OTUs\ts1\nA\t5\nB\t1\t2\n" > "${OTU_TABLE}"
 "${MUMU}" \
     --otu_table "${OTU_TABLE}" \
     --match_list "${MATCH_LIST}" \
@@ -876,7 +876,7 @@ rm -f "${OTU_TABLE}" "${MATCH_LIST}"
 DESCRIPTION="mumu stops with an error message if the OTU table has a variable number of columns"
 OTU_TABLE=$(mktemp)
 MATCH_LIST=$(mktemp)
-printf "OTUs\ts1\nA\t5\nB\t\n" > "${OTU_TABLE}"
+printf "OTUs\ts1\nA\t5\nB\t1\t2\n" > "${OTU_TABLE}"
 "${MUMU}" \
     --otu_table "${OTU_TABLE}" \
     --match_list "${MATCH_LIST}" \
@@ -886,6 +886,62 @@ printf "OTUs\ts1\nA\t5\nB\t\n" > "${OTU_TABLE}"
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 rm -f "${OTU_TABLE}" "${MATCH_LIST}"
+
+DESCRIPTION="mumu stops with an error if a line has an extra empty cell (trailing tab)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\t\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if a line has fewer cells than the header"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\nA\t5\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if a line has no cell (OTU name only)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if a line has no cell (numerical OTU name only)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\n123\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu reads an empty last cell as 0 (line ending with a tab)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\nA\t5\t\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/stdout \
+    --log /dev/null 2> /dev/null | \
+    grep -qx "A.5.0" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu warns about an empty last cell (line ending with a tab)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\nA\t5\t\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: OTU table: 1 empty cell(s) read as 0, first at line 2, column 3" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
 
 
 if which unix2dos > /dev/null ; then
