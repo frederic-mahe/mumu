@@ -915,22 +915,22 @@ DESCRIPTION="mumu accepts positive integer abundance values in the OTU table"
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
-DESCRIPTION="mumu silently parses negative integer abundance values in the OTU table"
+DESCRIPTION="mumu stops with an error if an abundance value is negative in the OTU table"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t-1\n") \
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null > /dev/null 2>&1 && \
-    success "${DESCRIPTION}" || \
-        failure "${DESCRIPTION}"
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
 
-DESCRIPTION="mumu silently converts negative integer abundance values to 0 in the OTU table"
+DESCRIPTION="mumu reports line and column of a negative abundance value in the OTU table"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t-1\n") \
     --match_list <(printf "") \
-    --new_otu_table /dev/stdout \
-    --log /dev/null 2> /dev/null | \
-    grep -qw "0$" && \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 2: abundance value is negative" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -946,36 +946,45 @@ DESCRIPTION="mumu accepts 18446744073709551615 (2^64 - 1) as abundance and round
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
-DESCRIPTION="mumu silently parses decimal abundance values in the OTU table"
+DESCRIPTION="mumu stops with an error if an abundance value is greater than 2^64 - 1"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t18446744073709551616\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 2: abundance value is too large" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is a decimal in the OTU table"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t5.1\n") \
     --match_list <(printf "") \
     --new_otu_table /dev/null \
     --log /dev/null > /dev/null 2>&1 && \
-    success "${DESCRIPTION}" || \
-        failure "${DESCRIPTION}"
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
 
-DESCRIPTION="mumu trims decimal abundance values in the OTU table (5.1 -> 5)"
+DESCRIPTION="mumu reports line and column of a decimal abundance value in the OTU table (5.1)"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t5.1\n") \
     --match_list <(printf "") \
-    --new_otu_table /dev/stdout \
-    --log /dev/null 2> /dev/null | \
-    grep -qw "5$" && \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 2: abundance value is not an integer" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
-DESCRIPTION="mumu trims decimal abundance values in the OTU table (0.1 -> 0)"
+DESCRIPTION="mumu stops with an error if an abundance value is a decimal in the OTU table (0.1)"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t0.1\n") \
     --match_list <(printf "") \
-    --new_otu_table /dev/stdout \
-    --log /dev/null 2> /dev/null | \
-    grep -qw "0$" && \
-    success "${DESCRIPTION}" || \
-        failure "${DESCRIPTION}"
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
 
-DESCRIPTION="mumu trims decimal abundance values in the OTU table (0.0 -> 0)"
+DESCRIPTION="mumu accepts decimal abundance values without fractional part in the OTU table (0.0 -> 0)"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t0.0\n") \
     --match_list <(printf "") \
@@ -985,34 +994,122 @@ DESCRIPTION="mumu trims decimal abundance values in the OTU table (0.0 -> 0)"
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
-DESCRIPTION="mumu accepts decimal abundance values with an integral part in the OTU table (0.1 -> 0)"
-# use a subshell to mask the exception message
-("${MUMU}" \
-     --otu_table <(printf "OTUs\ts1\nA\t0.1\n") \
-     --match_list <(printf "") \
-     --new_otu_table /dev/stdout \
-     --log /dev/null 2> /dev/null | \
-     grep -qw "0$") && \
-    success "${DESCRIPTION}" || \
-        failure "${DESCRIPTION}"
-
-DESCRIPTION="mumu silently converts decimal abundance values without an integral part to 0 in the OTU table (.1 -> 0)"
+DESCRIPTION="mumu accepts decimal abundance values without fractional part in the OTU table (5.0 -> 5)"
 "${MUMU}" \
-     --otu_table <(printf "OTUs\ts1\nA\t.1\n") \
-     --match_list <(printf "") \
-     --new_otu_table /dev/stdout \
-     --log /dev/null 2> /dev/null | \
-     grep -qw "0$" && \
-    success "${DESCRIPTION}" || \
-        failure "${DESCRIPTION}"
-
-DESCRIPTION="mumu floors decimal abundance values in the OTU table (5.9 -> 5)"
-"${MUMU}" \
-    --otu_table <(printf "OTUs\ts1\nA\t5.9\n") \
+    --otu_table <(printf "OTUs\ts1\nA\t5.0\n") \
     --match_list <(printf "") \
     --new_otu_table /dev/stdout \
     --log /dev/null 2> /dev/null | \
     grep -qw "5$" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is a decimal in the OTU table (0.1, error message)"
+# use a subshell to mask the exception message
+("${MUMU}" \
+     --otu_table <(printf "OTUs\ts1\nA\t0.1\n") \
+     --match_list <(printf "") \
+     --new_otu_table /dev/null \
+     --log /dev/null 2>&1 > /dev/null | \
+     grep -q "^Error: ") && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is a decimal without an integral part in the OTU table (.1)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t.1\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is a decimal in the OTU table (5.9)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5.9\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu accepts abundance values in scientific notation in the OTU table (1e+05 -> 100000)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t1e+05\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/stdout \
+    --log /dev/null 2> /dev/null | \
+    grep -qw "100000$" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu accepts abundance values in scientific notation in the OTU table (1E5 -> 100000)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t1E5\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/stdout \
+    --log /dev/null 2> /dev/null | \
+    grep -qw "100000$" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value in scientific notation is not an integer (1e-1)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t1e-1\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 2: abundance value is not an integer" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is not a number (12S)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t12S\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 2: abundance value is not a number" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is not a number (text)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\tBacteria\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 2: abundance value is not a number" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is not a number (inf)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\tinf\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 2: abundance value is not a number" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu reports the column of an invalid abundance value in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\ts3\nA\t1\t2\tx\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 2, column 4: " && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu reports the line of an invalid abundance value in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t1\nB\t2\nC\tx\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: OTU table, line 4, column 2: " && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 
@@ -1029,6 +1126,87 @@ printf "OTUs\ts1\nA\t5\nB\tNA\n" > "${OTU_TABLE}"
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
 rm -f "${OTU_TABLE}" "${MATCH_LIST}"
+
+DESCRIPTION="mumu converts quoted NA abundance values to 0 in the OTU table (\"NA\" -> 0)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t\"NA\"\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/stdout \
+    --log /dev/null 2> /dev/null | \
+    grep -qw "0$" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu warns when NA abundance values are converted to 0 in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\tNA\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: NA values in the OTU table are read as 0: 1 cell(s), first at line 2, column 2" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu warns only once when NA abundance values are converted to 0 in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\nA\tNA\tNA\nB\tNA\t1\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -c "^Warning: NA values" | \
+    grep -qx "1" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if an abundance value is a lowercase na in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\tna\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null > /dev/null 2>&1 && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu converts empty abundance values to 0 in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\nA\t\t1\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/stdout \
+    --log /dev/null 2> /dev/null | \
+    grep -qw "0" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu warns when empty abundance values are converted to 0 in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\nA\t\t1\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: empty cells in the OTU table are read as 0: 1 cell(s), first at line 2, column 2" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu warns only once when empty abundance values are converted to 0 in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\ts2\ts3\nA\t\t\t1\nB\t\t\t2\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -c "^Warning: empty cells" | \
+    grep -qx "1" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu does not warn about empty cells when there are none in the OTU table"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t1\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: empty cells" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
 
 ## mumu stops with an error if the match list is not properly formatted
 DESCRIPTION="mumu stops with an error if the match list > 3 columns"

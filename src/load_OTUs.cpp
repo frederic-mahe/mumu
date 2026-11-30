@@ -23,6 +23,7 @@
 
 #include <algorithm>  // std::ranges::count
 #include <charconv>  // std::from_chars
+#include <cmath>  // std::isfinite, std::trunc
 #include <cstddef>  // std::ptrdiff_t
 #include <cstdio>  // std::size_t
 #include <fstream>
@@ -40,6 +41,31 @@
 
 
 namespace {
+
+  // position of a cell in the OTU table (1-based, first column holds
+  // OTU names)
+  struct Position {
+    unsigned long int line {0};
+    std::size_t column {0};
+  };
+
+
+  // missing values are read as 0, and reported once at the end
+  struct Missing_values {
+    unsigned long int n_empty {0};
+    unsigned long int n_not_available {0};
+    Position first_empty;
+    Position first_not_available;
+  };
+
+
+  // state shared by all lines of the OTU table
+  struct Table_context {
+    unsigned int n_samples {0};
+    unsigned long int line_number {1};  // header is line 1
+    Missing_values missing;
+  };
+
 
   [[nodiscard]]
   auto count_samples(std::string const &line) noexcept -> unsigned int {
@@ -98,9 +124,87 @@ namespace {
   }
 
 
+  [[nodiscard]]
+  auto is_not_available(std::string_view const field) noexcept -> bool {
+    // R writes missing values as NA, or "NA" when quoting is on
+    static constexpr auto not_available = std::string_view{"NA"};
+    static constexpr auto quoted_not_available = std::string_view{"\"NA\""};
+    return (field == not_available) or (field == quoted_not_available);
+  }
+
+
+  [[noreturn]]
+  auto report_invalid_count(std::string_view const field,
+                            Position const &position,
+                            std::string const &reason) -> void {
+    fatal("OTU table, line " + std::to_string(position.line) +
+          ", column " + std::to_string(position.column) + ": " + reason +
+          " (\"" + std::string{field} + "\")");
+  }
+
+
+  // a value that is not a plain integer: missing values are read as 0,
+  // integral values written as floating-point numbers (5.0, 1e+05) are
+  // accepted, anything else is fatal
+  [[nodiscard]]
+  auto parse_unusual_count(std::string_view const field,
+                           Position const &position,
+                           Missing_values &missing) -> unsigned long int {
+    if (field.empty()) {
+      if (missing.n_empty == 0) { missing.first_empty = position; }
+      ++missing.n_empty;
+      return 0;
+    }
+    if (is_not_available(field)) {
+      if (missing.n_not_available == 0) { missing.first_not_available = position; }
+      ++missing.n_not_available;
+      return 0;
+    }
+    double value {};
+    auto const * last_char = std::next(field.data(), static_cast<std::ptrdiff_t>(field.size()));
+    auto const [stop_char, error] = std::from_chars(field.data(), last_char, value);
+    if (error == std::errc::result_out_of_range) {
+      report_invalid_count(field, position, "abundance value is too large");
+    }
+    if (error != std::errc{} or stop_char != last_char or not std::isfinite(value)) {
+      report_invalid_count(field, position, "abundance value is not a number");
+    }
+    if (value < 0.0) {
+      report_invalid_count(field, position, "abundance value is negative");
+    }
+    if (value != std::trunc(value)) {
+      report_invalid_count(field, position, "abundance value is not an integer");
+    }
+    // 2^64: smallest double that does not fit in a 64-bit unsigned integer
+    static constexpr auto too_large = 0x1p64;
+    if (value >= too_large) {
+      report_invalid_count(field, position, "abundance value is too large");
+    }
+    return static_cast<unsigned long int>(value);
+  }
+
+
+  auto report_missing_values(Missing_values const &missing) -> void {
+    auto const describe = [](unsigned long int const count,
+                             Position const &first) -> std::string {
+      return std::to_string(count) + " cell(s), first at line " +
+        std::to_string(first.line) + ", column " + std::to_string(first.column);
+    };
+    if (missing.n_empty != 0) {
+      warn("empty cells in the OTU table are read as 0: ",
+           describe(missing.n_empty, missing.first_empty));
+    }
+    if (missing.n_not_available != 0) {
+      warn("NA values in the OTU table are read as 0: ",
+           describe(missing.n_not_available, missing.first_not_available));
+    }
+  }
+
+
   auto parse_each_otu(OTU_map &OTUs,
                       std::string const &line,
-                      unsigned int const n_samples) -> void {
+                      Table_context &context) -> void {
+    auto const n_samples = context.n_samples;
     auto const first_sep {line.find_first_of(sepchar)};
     auto const OTU_id = get_OTU_id(line, first_sep);
 
@@ -127,16 +231,32 @@ namespace {
       unsigned long int value {};
       auto const * last_char = std::next(remaining.data(), static_cast<std::ptrdiff_t>(remaining.size()));
       auto const [stop_char, error] = std::from_chars(remaining.data(), last_char, value);
-      otu.samples.push_back(value);
       auto const n_parsed = static_cast<std::size_t>(std::distance(remaining.data(), stop_char));
       if (error == std::errc{} and stop_char != last_char and *stop_char == sepchar) {
         // fast path: from_chars stopped on the separator, no need to
         // search for it
+        otu.samples.push_back(value);
         remaining.remove_prefix(n_parsed + 1);
         continue;
       }
-      // slow path: last value of the line, or unusual value
-      auto const next_sep = remaining.find(sepchar);
+      // slow path: last value of the line, or unusual value (the
+      // characters parsed by from_chars contain no separator)
+      auto const next_sep = remaining.find(sepchar, n_parsed);
+      auto field = remaining.substr(0, next_sep);
+      // DOS line endings: ignore the carriage return ending the line
+      static constexpr auto carriage_return = '\r';
+      if (next_sep == std::string_view::npos and field.ends_with(carriage_return)) {
+        field.remove_suffix(1);
+      }
+      auto const is_plain_integer = (error == std::errc{}) and (n_parsed == field.size());
+      if (is_plain_integer) {
+        otu.samples.push_back(value);
+      } else {
+        // columns are 1-based, first column holds OTU names
+        auto const position = Position{.line = context.line_number,
+                                       .column = otu.samples.size() + 2};
+        otu.samples.push_back(parse_unusual_count(field, position, context.missing));
+      }
       if (next_sep == std::string_view::npos) { break; }
       remaining.remove_prefix(next_sep + 1);
     }
@@ -168,16 +288,18 @@ auto read_otu_table(OTU_map &OTUs,
   // as the header of the new OTU table
   std::string header;
   std::getline(otu_table, header);
-  auto const n_samples {count_samples(header)};
-  check_number_of_samples(n_samples);
+  Table_context context {.n_samples = count_samples(header), .missing = {}};
+  check_number_of_samples(context.n_samples);
   check_if_csv(header);
 
   // parse other lines, and map the values
   std::string line;
   while (std::getline(otu_table, line)) {
-    parse_each_otu(OTUs, line, n_samples);
+    ++context.line_number;
+    parse_each_otu(OTUs, line, context);
   }
   std::cout << "done, " << OTUs.size() << " entries\n";
+  report_missing_values(context.missing);
 
   return header;
 }
