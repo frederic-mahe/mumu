@@ -1658,7 +1658,7 @@ LOG=$(mktemp)
     --match_list <(printf "B\tA\t84.0\n") \
     --legacy \
     --log /dev/null \
-    --new_otu_table "${LOG}" > /dev/null
+    --new_otu_table "${LOG}" > /dev/null 2>&1
 awk 'END {exit $2 == 1 ? 0 : 1}' "${LOG}" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
@@ -1676,7 +1676,7 @@ LOG=$(mktemp)
     --legacy \
     --minimum_match 90.0 \
     --log /dev/null \
-    --new_otu_table "${LOG}" > /dev/null
+    --new_otu_table "${LOG}" > /dev/null 2>&1
 awk 'END {exit NR == 3 ? 0 : 1}' "${LOG}" && \
     success "${DESCRIPTION}" || \
         failure "${DESCRIPTION}"
