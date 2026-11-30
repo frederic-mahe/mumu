@@ -1278,6 +1278,77 @@ printf "A\tB\tNA\n" > "${MATCH_LIST}"
         failure "${DESCRIPTION}"
 rm -f "${OTU_TABLE}" "${MATCH_LIST}"
 
+DESCRIPTION="mumu warns if no match list entry can be used (similarities encoded as fractions)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t0.97\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: no usable entry in the match list" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu warns if no match list entry can be used (similarities below the threshold)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t80.0\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: no usable entry in the match list" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu warns if no match list entry can be used (OTU names absent from the OTU table)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tC\t97.0\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: no usable entry in the match list" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu does not warn if match list entries are only rejected because of their abundance order"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "A\tB\t97.0\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: no usable entry in the match list" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu does not warn if at least one match list entry can be used"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t0.97\nB\tA\t97.0\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: no usable entry in the match list" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu does not warn about unusable entries if the match list is empty"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Warning: no usable entry in the match list" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu gives the --minimum_match threshold when no match list entry can be used"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t0.97\n") \
+    --new_otu_table /dev/null \
+    --minimum_match 96.55 \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "threshold (96.55)" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
 DESCRIPTION="mumu can read from a substitution process"
 MATCH_LIST=$(mktemp)
 "${MUMU}" \

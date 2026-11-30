@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <charconv>  // std::from_chars
+#include <format>
 #include <cstddef>  // std::ptrdiff_t
 #include <fstream>
 #include <iostream>
@@ -38,6 +39,30 @@
 namespace {
 
   constexpr auto default_matches_size {4U};
+
+
+  // valid entries passed the similarity threshold and refer to OTUs
+  // present in the OTU table (entries can then still be skipped
+  // because of their abundance order, which is legitimate)
+  struct Match_list_counts {
+    unsigned long int n_entries {0};
+    unsigned long int n_valid {0};
+  };
+
+
+  // warn when a non-empty match list contains no usable entry: the
+  // run finishes normally, but no OTU can be merged
+  auto check_match_list_usage(Match_list_counts const &counts,
+                              Parameters const &parameters) -> void {
+    if (counts.n_entries == 0 or counts.n_valid != 0) { return; }
+    warn("no usable entry in the match list (entries read: ",
+         std::to_string(counts.n_entries) + "). Possible causes: "
+         "OTU names absent from the OTU table, similarities below the "
+         "--minimum_match threshold (" +
+         std::format("{:g}", parameters.minimum_match) + "), or "
+         "similarities encoded as fractions (0-1.0) instead of "
+         "percentages (0-100).");
+  }
 
 
   auto check_n_columns(std::string const & line) -> void {
@@ -96,8 +121,10 @@ auto read_match_list(OTU_map &OTUs,
 
   // expect three columns
   std::string line;
+  Match_list_counts counts;
   while (std::getline(match_list, line))
     {
+      ++counts.n_entries;
       check_n_columns(line);
       auto const sep1 = line.find(sepchar);
       auto const sep2 = line.find(sepchar, sep1 + 1);
@@ -119,6 +146,7 @@ auto read_match_list(OTU_map &OTUs,
         warn("one of these is not in the OTU table: ", line);
         continue;
       }
+      ++counts.n_valid;
 
       auto const &hit_otu = hit_entry->second;
       auto &query_otu = query_entry->second;
@@ -147,4 +175,5 @@ auto read_match_list(OTU_map &OTUs,
         );  // no need to reserve(10)?
     }
   std::cout << "done\n";
+  check_match_list_usage(counts, parameters);
 }
