@@ -1336,6 +1336,66 @@ printf "A\tB\tNA\n" > "${MATCH_LIST}"
         failure "${DESCRIPTION}"
 rm -f "${OTU_TABLE}" "${MATCH_LIST}"
 
+DESCRIPTION="mumu stops with an error if a match list similarity has trailing characters (97abc)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t97abc\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: illegal similarity value" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if a match list similarity has a trailing space"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t97 \n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: illegal similarity value" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if a match list similarity is not a number (nan)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\tnan\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: illegal similarity value" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu stops with an error if a match list similarity is infinite (inf)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\tinf\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: illegal similarity value" && \
+    success "${DESCRIPTION}" || \
+        failure "${DESCRIPTION}"
+
+DESCRIPTION="mumu accepts a match list similarity followed by a carriage return (DOS format)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t97.0\r\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: illegal similarity value" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
+DESCRIPTION="mumu accepts a match list similarity in scientific notation (9.7e1)"
+"${MUMU}" \
+    --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \
+    --match_list <(printf "B\tA\t9.7e1\n") \
+    --new_otu_table /dev/null \
+    --log /dev/null 2>&1 > /dev/null | \
+    grep -q "^Error: illegal similarity value" && \
+    failure "${DESCRIPTION}" || \
+        success "${DESCRIPTION}"
+
 DESCRIPTION="mumu warns if no match list entry can be used (similarities encoded as fractions)"
 "${MUMU}" \
     --otu_table <(printf "OTUs\ts1\nA\t5\nB\t1\n") \

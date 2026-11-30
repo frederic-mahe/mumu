@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>  // std::from_chars
+#include <cmath>  // std::isfinite
 #include <cstddef>  // std::ptrdiff_t
 #include <fstream>
 #include <iostream>
@@ -101,12 +102,17 @@ namespace {
 
   auto extract_similarity(std::string_view buf,
                           std::string const & line) -> double {
+    // DOS line endings: ignore the carriage return ending the line
+    static constexpr auto carriage_return = '\r';
+    if (buf.ends_with(carriage_return)) { buf.remove_suffix(1); }
     if (buf.empty()) {
       fatal("empty similarity value in line: " + line);
     }
     double result {};
     auto const * last_char = std::next(buf.data(), static_cast<std::ptrdiff_t>(buf.size()));
-    if (std::from_chars(buf.data(), last_char, result).ec != std::errc{}) {
+    auto const [stop_char, error] = std::from_chars(buf.data(), last_char, result);
+    // the whole field must be a finite number (reject 97abc, nan, inf)
+    if (error != std::errc{} or stop_char != last_char or not std::isfinite(result)) {
       fatal("illegal similarity value in line: " + line);
     }
     return result;
